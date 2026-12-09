@@ -1,0 +1,14 @@
+.venv
+**/node_modules
+**/dist
+.git
+data
+20261021_Genesis
+tests
+.env
+**/__pycache__
+
+migration/packages
+
+build
+frontend/dist-public

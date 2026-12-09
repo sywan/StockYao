@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {moveWatchItem} from './watch-order.ts';
+test('watchlist moves down/up without mutating order or dropping entries',()=>{const rows=['6782','5228','4526'];assert.deepEqual(moveWatchItem(rows,0,2),['5228','4526','6782']);assert.deepEqual(moveWatchItem(rows,2,0),['4526','6782','5228']);assert.deepEqual(rows,['6782','5228','4526']);assert.deepEqual(moveWatchItem(rows,0,-1),rows);assert.deepEqual(moveWatchItem(rows,2,3),rows)});

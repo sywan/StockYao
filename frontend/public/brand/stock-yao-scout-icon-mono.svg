@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="妖股雷達 Stock Yao Scout"><rect x="52" y="52" width="920" height="920" rx="244" fill="#102C4C"/>
+<circle cx="495" cy="530" r="294" fill="none" stroke="#FFFFFF" stroke-width="18" opacity=".7"/>
+<circle cx="495" cy="530" r="200" fill="none" stroke="#FFFFFF" stroke-width="13" opacity=".38"/>
+<path d="M495 530 L745 276 A356 356 0 0 0 387 205 Z" fill="#FFFFFF" opacity=".09"/>
+<path d="M495 530 L737 285" stroke="#FFFFFF" stroke-width="21" stroke-linecap="round"/>
+<path d="M271 650 L399 527 L505 579 L706 383" fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M621 384 L706 383 L705 468" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="737" cy="285" r="39" fill="#FFFFFF" stroke="#102C4C" stroke-width="14"/>
+<circle cx="495" cy="530" r="22" fill="#FFFFFF"/>
+</svg>

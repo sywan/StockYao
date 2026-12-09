@@ -1,0 +1,9 @@
+{
+  "version": "A_B_C_v0.1",
+  "universe": {"min_trading_days": 120, "min_price": 10, "min_median_turnover_20": 20000000},
+  "common": {"min_rvol": 1.5, "max_extension_pct": 0.05, "max_extension_atr": 1.0, "max_risk_pct": 0.10},
+  "A": {"min_r3_yoy": 0.30, "max_range_60": 0.40, "contraction_ratio": 0.75},
+  "B": {"min_prior_gain": 0.25, "max_range_20": 0.20, "contraction_ratio": 0.80},
+  "C": {"min_drawdown": -0.25},
+  "backtest": {"buy_fee_rate": 0.0015, "sell_fee_rate": 0.0015, "sell_tax_rate": 0.003, "slippage_bps": 10}
+}

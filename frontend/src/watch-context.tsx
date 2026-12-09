@@ -1,0 +1,12 @@
+import {useEffect,useState} from 'react';
+type Any=Record<string,any>;
+const stateName:Any={TRIGGERED:'價量發動',WATCH:'背景觀察',NO_MATCH:'未符合發動',STALE:'行情待更新',INSUFFICIENT_DATA:'資料不足',EXCLUDED:'基本篩選未通過'};
+export function WatchQuote({item,loading=false}:{item?:Any,loading?:boolean}){return <span className="watch-quote"><b>{item?.close==null?'—':Number(item.close).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}</b><small>{item?.as_of||(loading?'讀取行情…':'本模式無行情')}{item?(item.stale?' · 待更新':' · 收盤'):''}</small></span>}
+export default function WatchContext({sid,context,onSaved}:{sid:string,context?:Any,onSaved:()=>Promise<void>}){
+ const [category,setCategory]=useState(context?.category||'未註記'),[reason,setReason]=useState(context?.reason||''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{setCategory(context?.category||'未註記');setReason(context?.reason||'')},[sid,context?.updated_at]);
+ const snap=context?.snapshot;
+ return <div className="watch-context"><p className="watch-reason-summary"><b>觀察原因</b> · {context?.category||'未註記'}{context?.reason?`：${context.reason}`:' · 可補充加入理由'}</p>
+ {snap?<small>加入時參考掃描：{snap.as_of} · {stateName[snap.state]||snap.state} {snap.strategies?.join('/')} · 設定 {snap.settings_hash||'未知'}<br/>這是當時保存的掃描背景，不代替您的加入原因。</small>:<small>{context?.added_at?'加入時沒有可對應的保存掃描。':'舊清單未保存加入時間與當時訊號，不以今日結果補寫。'}</small>}
+ <details><summary>編輯觀察原因{context?.added_at?` · 加入 ${context.added_at.slice(0,10)}`:''}</summary><label>觀察類型<select aria-label={`觀察類型 ${sid}`} value={category} onChange={e=>setCategory(e.target.value)}>{['未註記','訊號觀察','持倉追蹤','長線研究','其他'].map(x=><option key={x}>{x}</option>)}</select></label><label>我的理由<textarea aria-label={`觀察理由 ${sid}`} maxLength={500} placeholder="例如：留意回測後是否重新放量；或長線持有、追蹤產業變化。" value={reason} onChange={e=>setReason(e.target.value)}/></label><button className="outline" disabled={busy} onClick={async()=>{setBusy(true);setMessage('');try{const r=await fetch(`/api/watchlists/context/${encodeURIComponent(sid)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,reason})});if(!r.ok){const j=await r.json();throw Error(j.detail||'儲存失敗')}await onSaved();setMessage('已儲存')}catch(e:any){setMessage(e.message)}finally{setBusy(false)}}}>{busy?'儲存中…':'儲存觀察原因'}</button><small role="status">{message}</small><small>同一檔股票在手動分組間共用原因；不會自動加入／移除或下單。</small></details></div>
+}

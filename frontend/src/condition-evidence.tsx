@@ -1,0 +1,5 @@
+type Any=Record<string,any>;
+const value=(v:any,unit?:string):string=>v==null?'缺資料':Array.isArray(v)?v.map(x=>value(x,unit)).join(' / '):typeof v==='boolean'?(v?'是':'否'):typeof v==='number'?(unit==='%'?(v*100).toFixed(3)+'%':v.toLocaleString('zh-TW',{maximumFractionDigits:4})+(unit||'')):String(v);
+export default function ConditionEvidence({items}:{items:Any[]}){
+ return <div className="condition-evidence">{items.map((c,i)=><div className="condition" key={i}><span className={'result '+c.result.toLowerCase()} aria-label={c.result==='PASS'?'通過':c.result==='FAIL'?'未通過':'不適用／缺資料'}>{c.result==='PASS'?'✓':c.result==='FAIL'?'×':'—'}</span><div><b>{c.strategy&&`${c.strategy} · `}{c.name}</b><small>實際：{value(c.value,c.unit)}</small><small>條件：{({'<=':'≤','>=':'≥'} as Any)[c.operator]||c.operator||''} {value(c.threshold,c.unit)}{c.operator==='<='?'（至多）':c.operator==='>='?'（至少）':c.operator==='>'?'（必須高於）':''}</small>{c.note&&<p className="condition-note">{c.note}</p>}</div></div>)}<p className="minor">判斷使用完整精度；上限與下限分開標示。通過／未通過圖示與台股紅漲綠跌無關。</p></div>
+}

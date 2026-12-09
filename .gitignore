@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+frontend/dist/
+frontend/dist-public/
+build/
+.env
+data/
+migration/packages/
+docs/distribution/

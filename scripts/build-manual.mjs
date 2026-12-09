@@ -1,0 +1,12 @@
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {writeFile} from 'node:fs/promises';
+import path from 'node:path';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const require=createRequire(path.join(root,'frontend/package.json'));
+const {build}=require('esbuild');
+const result=await build({entryPoints:[path.join(root,'frontend/manual/manual.tsx')],bundle:true,write:false,format:'iife',target:'es2020',minify:true,jsx:'automatic',loader:{'.css':'text'},define:{'process.env.NODE_ENV':'"production"'},legalComments:'inline'});
+const script=result.outputFiles[0].text.replaceAll('</script','<\\/script');
+const html=`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Stock Yao Scout V0.65 single-page bilingual manual with cases and price/volume rules"><title>妖股雷達 V0.65 使用教學 · Stock Yao Scout Manual</title></head><body><div id="manual-root"></div><noscript><h1>妖股雷達 V0.65 使用教學</h1><p>請啟用 JavaScript 閱讀單頁互動目錄與中英對照。Enable JavaScript for the interactive bilingual guide. No network connection is required.</p></noscript><script>${script}</script></body></html>`;
+await writeFile(path.join(root,'docs/manual/Stock_Yao_Scout_使用教學手冊.html'),html);
+console.log(`Built standalone bilingual manual: ${Buffer.byteLength(html)} bytes, no external assets.`);
