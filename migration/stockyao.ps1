@@ -12,7 +12,7 @@ $Tools=$PSScriptRoot
 $Image='stockyao-transfer:0.60'
 function Docker-Run {
   & docker @args
-  if ($LASTEXITCODE -ne 0) { throw "Docker failed (exit $LASTEXITCODE). Services/data have not been deleted. Read the error above." }
+  if ($LASTEXITCODE -ne 0) { throw "Docker command failed (exit $LASTEXITCODE). Read the error above before retrying." }
 }
 if ($Action -eq 'help') {
   Write-Host 'Export: .\migration\stockyao.ps1 export full|code|data [output-folder] -Source existing-project'
@@ -45,13 +45,23 @@ if ($Action -eq 'export') {
 }
 if (-not $Package -or -not $Destination) { throw 'Specify archive and destination installation folder' }
 if ($Action -in @('import-data','rollback-data') -and -not $ReplaceData) { throw 'This replaces ALL target saved research/settings/data. Backups are retained. Add -ReplaceData to proceed.' }
+if ($Action -notin @('resume','rollback-data')) {
+  $Archive=(Get-Item -LiteralPath $Package -ErrorAction Stop).FullName
+  if (-not (Test-Path -LiteralPath $Archive -PathType Leaf)) { throw "Archive is not a file: $Archive" }
+  $Checksum="$Archive.sha256"
+  if (-not (Test-Path -LiteralPath $Checksum -PathType Leaf)) { throw "Missing companion checksum: $Checksum. Copy it beside the archive without renaming it." }
+  $InputFolder=Split-Path $Archive -Parent
+  $File=Split-Path $Archive -Leaf
+  Write-Host "Archive on Windows: $Archive"
+  Write-Host "Checksum on Windows: $Checksum"
+  $Check='import pathlib,sys; a=pathlib.Path(sys.argv[1]); c=pathlib.Path(str(a)+".sha256"); print("Archive in Docker:",a,a.is_file()); print("Checksum in Docker:",c,c.is_file()); sys.exit(0 if a.is_file() and c.is_file() else 3)'
+  Docker-Run run --rm --mount "type=bind,source=$InputFolder,target=/input,readonly" --entrypoint python $Image -c $Check "/input/$File"
+  if ($Action -eq 'install' -and (Test-Path -LiteralPath $Destination) -and @(Get-ChildItem -LiteralPath $Destination -Force).Count -gt 0) { throw "Installation folder must be empty: $Destination. Choose a new folder; do not delete existing data blindly." }
+}
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 $Destination=(Resolve-Path -LiteralPath $Destination).Path
 if ($Action -notin @('resume','rollback-data')) {
-  $Archive=(Get-Item -LiteralPath $Package).FullName
-  $InputFolder=Split-Path $Archive -Parent
-  $File=Split-Path $Archive -Leaf
-  Docker-Run run --rm --volume "${InputFolder}:/input:ro" --volume "${Destination}:/destination" $Image apply "/input/$File" /destination $Action
+  Docker-Run run --rm --mount "type=bind,source=$InputFolder,target=/input,readonly" --mount "type=bind,source=$Destination,target=/destination" $Image apply "/input/$File" /destination $Action
 }
 Push-Location -LiteralPath $Destination
 try {

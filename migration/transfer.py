@@ -163,16 +163,31 @@ def no_symlinks(root, relative):
 
 
 def apply(archive, dest, operation):
-    dest = Path(dest); dest.mkdir(parents=True, exist_ok=True)
+    archive = Path(archive)
+    if not archive.is_file(): raise FileNotFoundError('Migration archive not found: ' + str(archive))
+    checksum = Path(str(archive) + '.sha256')
+    if not checksum.is_file(): raise FileNotFoundError('Companion checksum not found: ' + str(checksum))
+    dest = Path(dest); created_dest = not dest.exists(); dest.mkdir(parents=True, exist_ok=True)
     if operation == 'install' and any(dest.iterdir()): raise ValueError('New installation requires an empty destination folder')
     if operation != 'install' and not (dest / 'compose.yaml').is_file(): raise ValueError('Select the existing installation root (compose.yaml)')
     backup = dest / 'data' / 'backups' / ('migration-' + stamp())
-    no_symlinks(dest, 'data/backups'); stage = backup / 'incoming'; stage.mkdir(parents=True)
-    print('Verifying every archive entry before changing application files…', flush=True)
-    manifest = verify(archive, stage)
-    if operation == 'import-data' and manifest['kind'] != 'data': raise ValueError('Data import requires a data-only package')
-    if operation == 'update' and manifest['kind'] != 'code': raise ValueError('Update requires a code-only package')
-    if operation == 'install' and manifest['kind'] not in {'full', 'code'}: raise ValueError('Install requires full or code package')
+    no_symlinks(dest, 'data/backups'); stage = backup / 'incoming'
+    try:
+        stage.mkdir(parents=True)
+        print('Verifying every archive entry before changing application files…', flush=True)
+        manifest = verify(archive, stage)
+        if operation == 'import-data' and manifest['kind'] != 'data': raise ValueError('Data import requires a data-only package')
+        if operation == 'update' and manifest['kind'] != 'code': raise ValueError('Update requires a code-only package')
+        if operation == 'install' and manifest['kind'] not in {'full', 'code'}: raise ValueError('Install requires full or code package')
+    except Exception:
+        shutil.rmtree(backup, ignore_errors=True)
+        for parent in [dest / 'data' / 'backups', dest / 'data']:
+            try: parent.rmdir()
+            except OSError: pass
+        if created_dest:
+            try: dest.rmdir()
+            except OSError: pass
+        raise
     if operation != 'import-data':
         for rel in manifest['files']:
             if rel.startswith('data/') or rel == '.env' and (dest / '.env').exists(): continue
