@@ -10,10 +10,11 @@ def build_pwa(root,out):
     for folder in ['assets','runtime','icons']:
         names.extend(str(p.relative_to(out)) for p in sorted((out/folder).rglob('*')) if p.is_file())
     names+=['brand/stock-yao-scout-icon.svg','brand/stock-yao-scout-wordmark.svg']
-    digest=hashlib.sha256()
+    template=(root/'scripts/public/service-worker.js').read_text()
+    digest=hashlib.sha256(template.encode())
     for name in names:
         digest.update(name.encode());digest.update((index if name=='./' else out/name).read_bytes())
     config={'revision':digest.hexdigest()[:16],'files':names}
-    script=(root/'scripts/public/service-worker.js').read_text().replace('__STOCKYAO_PWA_CONFIG__',json.dumps(config,separators=(',',':')))
+    script=template.replace('__STOCKYAO_PWA_CONFIG__',json.dumps(config,separators=(',',':')))
     (out/'sw.js').write_text(script)
     return config
