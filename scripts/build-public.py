@@ -9,7 +9,7 @@ DIRS=['backend/app','frontend/src','frontend/manual','frontend/guidebook','front
 FILES=['backend/Dockerfile','backend/requirements.lock','frontend/Dockerfile','frontend/.dockerignore','frontend/index.html','frontend/package.json','frontend/package-lock.json','frontend/tsconfig.json','frontend/vite.config.ts','compose.yaml','.env.example','.dockerignore','StockYao.command','run-local.sh']
 SCRIPTS=['build-manual.mjs','build-signal-guide.mjs','build-guide-defaults.py','build-migration-guide.mjs','build-migration-kit.py','build-public.py','export-imac.sh','restore-imac.sh','imac_migration.py','backup-local.sh']
 MIGRATION=['.dockerignore','Dockerfile','transfer.py','stockyao.sh','stockyao.ps1','README.md','index.html','StockYao_Migration_Tools.zip']
-README='''# Stock Yao Scout · 妖股雷達 V0.65\n\nPublic browser DEMO: https://sywan.github.io/StockYao/\n\nThe browser runs the same Python research rules on fictional examples using WebAssembly. It does not download official market data or expose anyone’s database. Browser research stays in that browser.\n\nSettings provides code-only downloads, checksum, Docker setup tools and bilingual Linux/macOS/Windows instructions. Mobile visitors can try the demo and read instructions; install the full Docker app on a computer to download your own market history.\n\nLocal startup: start Docker, copy `.env.example` to `.env`, then `docker compose up -d --build` in this folder. Open http://localhost:5173/. Persistent data stays on your own machine.\n\nBuild Pages: `npm ci --prefix frontend`, then `python3 scripts/build-public.py --output build/site`. GitHub Actions builds and deploys this artifact on pushes to main. No live data is included in the source or downloads.\n'''
+README='''# Stock Yao Scout · 妖股雷達 V0.65\n\nPublic browser DEMO: https://sywan.github.io/StockYao/\n\nThe browser runs the same Python research rules on fictional examples using WebAssembly. It does not download official market data or expose anyone’s database. Browser research stays in that browser.\n\nSettings provides code-only downloads, checksum, Docker setup tools and bilingual Linux/macOS/Windows instructions. Mobile visitors can install the synthetic PWA from Settings (iOS/Android), read ./mobile.html, and use the cached examples offline after preparation; install the full Docker app on a computer to download your own market history.\n\nLocal startup: start Docker, copy `.env.example` to `.env`, then `docker compose up -d --build` in this folder. Open http://localhost:5173/. Persistent data stays on your own machine.\n\nBuild Pages: `npm ci --prefix frontend`, then `python3 scripts/build-public.py --output build/site`. GitHub Actions builds and deploys this artifact on pushes to main. No live data is included in the source or downloads.\n'''
 
 def copy_tree(source,dest):
     for path in source.rglob('*'):
@@ -21,7 +21,7 @@ def mirror_source(dest,commit):
     dest.mkdir(parents=True,exist_ok=True)
     for name in DIRS:
         if (ROOT/name).exists():copy_tree(ROOT/name,dest/name)
-    for name in FILES+['scripts/'+s for s in SCRIPTS]+['scripts/public/runtime.py']+['migration/'+m for m in MIGRATION]+['docs/manual/Stock_Yao_Scout_使用教學手冊.html','docs/manual/Stock_Yao_Scout_使用教學手冊.docx','docs/guidebook/StockYao_Signal_Guide.html']:
+    for name in FILES+['scripts/'+s for s in SCRIPTS]+['scripts/public/runtime.py','scripts/public/pwa.py','scripts/public/service-worker.js']+['migration/'+m for m in MIGRATION]+['docs/manual/Stock_Yao_Scout_使用教學手冊.html','docs/manual/Stock_Yao_Scout_使用教學手冊.docx','docs/guidebook/StockYao_Signal_Guide.html']:
         if (ROOT/name).is_file():
             target=dest/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/name,target)
     (dest/'docs/distribution').mkdir(parents=True,exist_ok=True)
@@ -58,6 +58,7 @@ def build(output,source_output=None,local_distribution=False):
     with zipfile.ZipFile(output/'engine.zip','w',zipfile.ZIP_DEFLATED) as z:
         for p in (ROOT/'backend/app').glob('*.py'):z.write(p,'app/'+p.name)
         z.write(ROOT/'config/strategies.yaml','config/strategies.yaml')
+    from pwa import build_pwa
     documents={'manual.html':'docs/manual/Stock_Yao_Scout_使用教學手冊.html','signals.html':'docs/guidebook/StockYao_Signal_Guide.html','migration.html':'migration/index.html'}
     replacements={'/api/guides/tools':'./downloads/StockYao_Migration_Tools.zip','/api/guides/migration':'./migration.html','/api/guides/signals':'./signals.html','/api/manuals/html':'./manual.html','/api/manuals/docx':'./downloads/Stock_Yao_Scout_Original_Spec.docx'}
     for name,source in documents.items():
@@ -66,6 +67,7 @@ def build(output,source_output=None,local_distribution=False):
         html=html.replace('<head>','<head><meta name="stockyao-public" content="true">',1)
         if name=='manual.html':html=html.replace("location.origin+\"/\"","location.origin+\"/StockYao/\"").replace("location.origin+'/'","location.origin+'/StockYao/'")
         (output/name).write_text(html)
+    build_pwa(ROOT,output)
     downloads=output/'downloads';downloads.mkdir()
     shutil.copy2(ROOT/'migration/StockYao_Migration_Tools.zip',downloads/'StockYao_Migration_Tools.zip')
     shutil.copy2(ROOT/'docs/manual/Stock_Yao_Scout_使用教學手冊.docx',downloads/'Stock_Yao_Scout_Original_Spec.docx')
