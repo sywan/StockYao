@@ -1,0 +1,13 @@
+{
+  "version": "0.65",
+  "version_code": 29969751,
+  "apk": "https://github.com/sywan/StockYao/releases/download/android-v0.65-b29969751/StockYao-Android-V0.65-b29969751.apk",
+  "sha256": "ed3084459d5a307ca774330c5d781c8ec72bd4607b02f1e7eef86b24fade2f2f",
+  "bytes": 41420720,
+  "source_commit": "f382189bfd308e0fa023e260793960d486a88c6d",
+  "min_android": "7.0",
+  "architecture": "arm64-v8a / x86_64",
+  "native_live": true,
+  "requires_backend": false,
+  "guide": "https://sywan.github.io/StockYao/android.html"
+}

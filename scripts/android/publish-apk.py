@@ -12,7 +12,8 @@ def publish(repo,run_id):
     info=json.loads(capture(['gh','run','view',str(run_id),'--repo',repo,'--json','status,conclusion,headSha,workflowName']))
     if info['status']!='completed' or info['conclusion']!='success' or info['workflowName']!='Build and verify standalone Android':raise SystemExit('Only a successful Android emulator-verified build can be published.')
     folder=ROOT/'build/android-release'/str(run_id);folder.mkdir(parents=True,exist_ok=True)
-    run(['gh','run','download',str(run_id),'--repo',repo,'--name','android-verified-unsigned','--dir',str(folder)])
+    if not all((folder/name).is_file() for name in ['app-release-unsigned.apk','apksigner.jar','output-metadata.json']):
+        run(['gh','run','download',str(run_id),'--repo',repo,'--name','android-verified-unsigned','--dir',str(folder)])
     apk=folder/'app-release-unsigned.apk'
     with zipfile.ZipFile(apk) as z:
         if any(n.endswith(('.sqlite3','.db','.jks','.keystore')) for n in z.namelist()):raise SystemExit('Unexpected database or signing material in APK')
@@ -28,7 +29,7 @@ def publish(repo,run_id):
         run(docker+['keytool','-genkeypair','-keystore','/keys/release.jks','-storepass:file','/keys/password.txt','-keypass:file','/keys/password.txt','-alias','stockyao','-keyalg','RSA','-keysize','3072','-validity','36500','-dname','CN=StockYao, O=sywan'])
         os.chmod(key,0o600)
     filename=f'StockYao-Android-V0.65-b{code}.apk';signed=folder/filename
-    run(docker+['java','-jar','/artifacts/apksigner.jar','sign','--ks','/keys/release.jks','--ks-key-alias','stockyao','--ks-pass','file:/keys/password.txt','--key-pass','file:/keys/password.txt','--v4-signing-enabled','false','--out','/artifacts/'+filename,'/artifacts/app-release-unsigned.apk'])
+    run(docker+['java','-jar','/artifacts/apksigner.jar','sign','--ks','/keys/release.jks','--ks-key-alias','stockyao','--ks-pass','file:/keys/password.txt','--v4-signing-enabled','false','--out','/artifacts/'+filename,'/artifacts/app-release-unsigned.apk'])
     run(docker+['java','-jar','/artifacts/apksigner.jar','verify','--verbose','--print-certs','/artifacts/'+filename])
     digest=hashlib.sha256(signed.read_bytes()).hexdigest();checksum=folder/(filename+'.sha256');checksum.write_text(digest+'  '+filename+'\n')
     tag=f'android-v0.65-b{code}';url=f'https://github.com/{PUBLIC}/releases/download/{tag}/{filename}'
