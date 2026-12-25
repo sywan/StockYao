@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
     private void chooseSave(String filename,String mime){Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType(mime);intent.putExtra(Intent.EXTRA_TITLE,filename);startActivityForResult(intent,50);}
     public final class Bridge {
         @JavascriptInterface public void request(String id,String raw){
-            if(id==null||!id.matches("[0-9]{1,12}")||raw==null||raw.length()>2_000_000)return;
+            if(id==null||!id.matches("[0-9a-fA-F-]{36}:[0-9]{1,12}")||raw==null||raw.length()>2_000_000)return;
             executor.execute(()->{String answer;try{answer=engine.callAttr("request_json",raw).toString();}catch(Exception e){answer="{\"status\":500,\"data\":{\"detail\":"+JSONObject.quote("手機內分析失敗："+e.getMessage())+"}}";}
                 final String result=answer;runOnUiThread(()->{if(web==null)return;for(int start=0;start<result.length();){int end=Math.min(result.length(),start+120000);if(end<result.length()&&Character.isHighSurrogate(result.charAt(end-1)))end--;String part=result.substring(start,end);web.evaluateJavascript("window.stockyaoAndroidChunk("+JSONObject.quote(id)+","+JSONObject.quote(part)+","+(end==result.length())+")",null);start=end;}});
             });
