@@ -18,9 +18,9 @@ import uuid
 from datetime import datetime, timezone
 
 FORMAT = 'stockyao-portable-v2'
-CODE_DIRS = {'backend', 'frontend', 'config', 'scripts', 'migration', 'docs'}
+CODE_DIRS = {'android','backend', 'frontend', 'config', 'scripts', 'migration', 'docs'}
 CODE_FILES = {'compose.yaml', '.env.example', '.dockerignore', '.gitignore', 'README.md', 'StockYao.command', 'run-local.sh', 'pytest.ini'}
-SKIP = {'.git', '.venv', 'node_modules', '__pycache__', '.pytest_cache', 'dist', '.vite', '.DS_Store', 'packages', 'backups'}
+SKIP = {'.git', '.venv', 'node_modules', '__pycache__', '.pytest_cache', 'dist','dist-public','dist-android','build','.gradle','.android-signing', '.vite', '.DS_Store', 'packages', 'backups'}
 
 
 def digest(path):
@@ -50,7 +50,7 @@ def inventory(path):
 
 
 def code_path(rel):
-    return not any(p in SKIP for p in rel.parts) and rel.suffix not in {'.pyc', '.tsbuildinfo'} and (rel.parts[0] in CODE_DIRS or rel.as_posix() in CODE_FILES)
+    return not any(p in SKIP for p in rel.parts) and rel.name not in {'.env','local.properties'} and rel.suffix not in {'.pyc','.tsbuildinfo','.jks','.keystore','.pem','.key','.p12','.pfx','.apk','.aab'} and (rel.parts[0] in CODE_DIRS or rel.as_posix() in CODE_FILES)
 
 
 def export(root, out, database, kind):

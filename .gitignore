@@ -7,3 +7,10 @@ build/
 data/
 migration/packages/
 docs/distribution/
+frontend/dist-android/
+android/.gradle/
+android/**/build/
+android/local.properties
+.android-signing/
+*.jks
+*.keystore

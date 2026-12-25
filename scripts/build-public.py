@@ -5,15 +5,15 @@ Never opens DATA_DIR, DATABASE_PATH, data/, or a user's running API.
 import argparse,hashlib,importlib.util,json,os,re,shutil,subprocess,sys,tarfile,tempfile,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-DIRS=['backend/app','frontend/src','frontend/manual','frontend/guidebook','frontend/migration-guide','frontend/public','config']
+DIRS=['android','backend/app','frontend/src','frontend/manual','frontend/guidebook','frontend/migration-guide','frontend/public','config']
 FILES=['backend/Dockerfile','backend/requirements.lock','frontend/Dockerfile','frontend/.dockerignore','frontend/index.html','frontend/package.json','frontend/package-lock.json','frontend/tsconfig.json','frontend/vite.config.ts','compose.yaml','.env.example','.dockerignore','StockYao.command','run-local.sh']
-SCRIPTS=['build-manual.mjs','build-signal-guide.mjs','build-guide-defaults.py','build-migration-guide.mjs','build-migration-kit.py','build-public.py','export-imac.sh','restore-imac.sh','imac_migration.py','backup-local.sh']
+SCRIPTS=['build-manual.mjs','build-signal-guide.mjs','build-guide-defaults.py','build-migration-guide.mjs','build-migration-kit.py','build-public.py','build-android-assets.py','export-imac.sh','restore-imac.sh','imac_migration.py','backup-local.sh']
 MIGRATION=['.dockerignore','Dockerfile','transfer.py','stockyao.sh','stockyao.ps1','README.md','index.html','StockYao_Migration_Tools.zip']
-README='''# Stock Yao Scout · 妖股雷達 V0.65\n\nPublic browser DEMO: https://sywan.github.io/StockYao/\n\nThe browser runs the same Python research rules on fictional examples using WebAssembly. It does not download official market data or expose anyone’s database. Browser research stays in that browser.\n\nSettings provides code-only downloads, checksum, Docker setup tools and bilingual Linux/macOS/Windows instructions. Mobile visitors can install the synthetic PWA from Settings (iOS/Android), read ./mobile.html, and use the cached examples offline after preparation; install the full Docker app on a computer to download your own market history.\n\nLocal startup: start Docker, copy `.env.example` to `.env`, then `docker compose up -d --build` in this folder. Open http://localhost:5173/. Persistent data stays on your own machine.\n\nBuild Pages: `npm ci --prefix frontend`, then `python3 scripts/build-public.py --output build/site`. GitHub Actions builds and deploys this artifact on pushes to main. No live data is included in the source or downloads.\n'''
+README='''# Stock Yao Scout · 妖股雷達 V0.65\n\nPublic browser DEMO: https://sywan.github.io/StockYao/\n\nThe browser runs the same Python research rules on fictional examples using WebAssembly. It does not download official market data or expose anyone’s database. Browser research stays in that browser.\n\nSettings provides code-only downloads, checksum, Docker setup tools and bilingual Linux/macOS/Windows instructions. Mobile visitors can install the synthetic PWA from Settings (iOS/Android), read ./mobile.html, and use the cached examples offline after preparation; for actual on-phone market data install the standalone Android APK from https://sywan.github.io/StockYao/android.html, or install the full Docker app on a computer. Android downloads and analyses on-device without a remote backend.\n\nLocal startup: start Docker, copy `.env.example` to `.env`, then `docker compose up -d --build` in this folder. Open http://localhost:5173/. Persistent data stays on your own machine.\n\nBuild Pages: `npm ci --prefix frontend`, then `python3 scripts/build-public.py --output build/site`. GitHub Actions builds and deploys this artifact on pushes to main. No live data is included in the source or downloads.\n'''
 
 def copy_tree(source,dest):
     for path in source.rglob('*'):
-        if path.is_symlink() or any(part in {'__pycache__','node_modules','dist','dist-public','.git','.DS_Store'} for part in path.parts):continue
+        if path.is_symlink() or any(part in {'__pycache__','node_modules','dist','dist-public','dist-android','build','.gradle','signing','local.properties','.git','.DS_Store'} for part in path.parts):continue
         if path.is_file() and path.suffix not in {'.pyc','.tsbuildinfo'}:
             target=dest/path.relative_to(source);target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,target)
 
@@ -21,16 +21,18 @@ def mirror_source(dest,commit):
     dest.mkdir(parents=True,exist_ok=True)
     for name in DIRS:
         if (ROOT/name).exists():copy_tree(ROOT/name,dest/name)
-    for name in FILES+['scripts/'+s for s in SCRIPTS]+['scripts/public/runtime.py','scripts/public/pwa.py','scripts/public/service-worker.js']+['migration/'+m for m in MIGRATION]+['docs/manual/Stock_Yao_Scout_使用教學手冊.html','docs/manual/Stock_Yao_Scout_使用教學手冊.docx','docs/guidebook/StockYao_Signal_Guide.html']:
+    for name in FILES+['scripts/'+s for s in SCRIPTS]+['scripts/public/runtime.py','scripts/public/pwa.py','scripts/public/service-worker.js','scripts/android/publish-apk.py']+['migration/'+m for m in MIGRATION]+['docs/manual/Stock_Yao_Scout_使用教學手冊.html','docs/manual/Stock_Yao_Scout_使用教學手冊.docx','docs/guidebook/StockYao_Signal_Guide.html']:
         if (ROOT/name).is_file():
             target=dest/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/name,target)
     (dest/'docs/distribution').mkdir(parents=True,exist_ok=True)
     (dest/'docs/distribution/README.txt').write_text('Code-only downloads are built at release time. No database belongs here.\n')
     (dest/'README.md').write_text(README)
-    (dest/'.gitignore').write_text('node_modules/\n__pycache__/\nfrontend/dist/\nfrontend/dist-public/\nbuild/\n.env\ndata/\nmigration/packages/\ndocs/distribution/\n')
+    (dest/'.gitignore').write_text('node_modules/\n__pycache__/\nfrontend/dist/\nfrontend/dist-public/\nbuild/\n.env\ndata/\nmigration/packages/\ndocs/distribution/\nfrontend/dist-android/\nandroid/.gradle/\nandroid/**/build/\nandroid/local.properties\n.android-signing/\n*.jks\n*.keystore\n')
     (dest/'SOURCE.json').write_text(json.dumps({'source_commit':commit,'version':'0.65','synthetic_demo_only':True},indent=2))
     workflow=dest/'.github/workflows/pages.yml';workflow.parent.mkdir(parents=True,exist_ok=True)
     workflow.write_text('''name: Build and publish StockYao\non:\n  push:\n    branches: [main]\n  workflow_dispatch:\npermissions:\n  contents: read\n  pages: write\n  id-token: write\nconcurrency:\n  group: pages\n  cancel-in-progress: true\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: '22'\n          cache: npm\n          cache-dependency-path: frontend/package-lock.json\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.11'\n      - run: npm ci --prefix frontend\n      - run: python scripts/build-public.py --output build/site\n      - uses: actions/configure-pages@v5\n      - uses: actions/upload-pages-artifact@v3\n        with:\n          path: build/site\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment:\n      name: github-pages\n      url: ${{ steps.deployment.outputs.page_url }}\n    steps:\n      - name: Deploy\n        id: deployment\n        uses: actions/deploy-pages@v4\n''')
+    android_workflow=dest/'.github/workflows/android.yml'
+    if (ROOT/'.github/workflows/android.yml').exists():shutil.copy2(ROOT/'.github/workflows/android.yml',android_workflow)
     audit_source(dest)
 
 def audit_source(root):
@@ -38,8 +40,9 @@ def audit_source(root):
     for p in root.rglob('*'):
         if not p.is_file():continue
         rel=p.relative_to(root)
-        if p.name=='.env' or p.suffix.lower() in {'.sqlite3','.sqlite','.db','.pem','.key','.heic','.jpeg','.png'} and rel.parts[0]!='frontend':forbidden.append(str(rel))
-        if any(x in rel.parts for x in ['data','raw','packages','backups','node_modules','.git']):forbidden.append(str(rel))
+        if p.name in {'.env','local.properties'} or p.suffix.lower() in {'.sqlite3','.sqlite','.db','.pem','.key','.jks','.keystore','.p12','.pfx','.apk','.aab'}:forbidden.append(str(rel))
+        if p.suffix.lower() in {'.heic','.jpeg','.png'} and rel.parts[0]!='frontend':forbidden.append(str(rel))
+        if any(x in rel.parts for x in ['data','raw','packages','backups','node_modules','.git','.gradle','.android-signing','build']):forbidden.append(str(rel))
         if p.stat().st_size>20*1024*1024:forbidden.append(str(rel))
     if forbidden:raise RuntimeError('Public source audit refused files: '+str(forbidden))
     example=(root/'.env.example').read_text()
